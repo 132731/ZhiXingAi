@@ -1,0 +1,16 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Local development tools
+.idea/
+.venv/
+venv/
+
+# Python caches and logs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+logs/
