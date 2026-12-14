@@ -1,3 +1,0 @@
-# Chroma 0.5.23 使用旧版 PostHog capture API。
-# 限制到已验证的 3.x，避免新版 capture 接口调用不匹配。
-posthog<4
