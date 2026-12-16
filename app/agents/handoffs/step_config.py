@@ -303,3 +303,23 @@ async def get_step_config():
 辅助工具 - 1个：
 1. check_current_progress       → 查询当前进度
 """
+
+# app/agents/handoffs/step_config.py
+
+from app.tools.router_query import query_destination_info
+STEP_CONFIG = get_step_config()
+STEP_CONFIG["destination_recommendation"]["tools"].append(query_destination_info)
+
+# app/agents/handoffs/step_config.py
+
+from app.tools.transport_query import (
+    query_flight_info,
+    query_train_info,
+    query_driving_route
+)
+
+STEP_CONFIG["transport_planning"]["tools"].extend([
+    query_flight_info,
+    query_train_info,
+    query_driving_route
+])
