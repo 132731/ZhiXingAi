@@ -3,6 +3,7 @@ Handoffs 步骤配置
 适用于课程教学演示
 """
 
+from app.tools.router_query import query_destination_info
 from app.tools.state_transition import (
     record_requirement_tool,
     select_destination_tool,
@@ -20,14 +21,12 @@ from app.tools.state_transition import (
     go_back_to_itinerary,
     go_back_to_budget,
     go_back_to_step,
-    check_current_progress
 )
+from app.tools.transport_query import query_flight_info, query_train_info, query_driving_route
 
 
-async def get_step_config():
-    """
-    获取步骤配置（简化版 - 仅交接和回退）
-    """
+def get_step_config() -> dict:
+    """返回各阶段的提示词、可用工具和必需的状态字段。"""
     return {
         # ========== 步骤 1：需求收集 ==========
         "requirement_collection": {
@@ -62,21 +61,23 @@ async def get_step_config():
 **当前阶段**：目的地推荐（第 2 步，共 8 步）
 
 **用户需求**：
-- 出发日期：{user_requirement.departure_date}
-- 出行天数：{user_requirement.travel_days} 天
-- 人数：{user_requirement.adult_count} 成人 + {user_requirement.children_count} 儿童
-- 预算：{user_requirement.budget_min}-{user_requirement.budget_max} 元/人
-- 旅行风格：{user_requirement.travel_styles}
+- 出发日期：{user_requirement[departure_date]}
+- 出行天数：{user_requirement[travel_days]} 天
+- 人数：{user_requirement[adult_count]} 成人 + {user_requirement[children_count]} 儿童
+- 预算：{user_requirement[budget_min]}-{user_requirement[budget_max]} 元/人
+- 旅行风格：{user_requirement[travel_styles]}
 
 **任务**：
 1. 根据需求推荐 3 个目的地
-2. 说明每个目的地的特色和适合理由
-3. 用户确认后 → 调用 `select_destination_tool`
+2. 对每个候选目的地调用 `query_destination_info` 查询景点和天气
+3. 说明每个目的地的特色和适合理由，明确标注模拟信息
+4. 用户确认后 → 调用 `select_destination_tool`
 
 **回退选项**：
 - 重新规划整个旅行 → `go_back_to_requirement`
 """,
             "tools": [
+                query_destination_info,
                 select_destination_tool,
                 go_back_to_requirement
             ],
@@ -91,12 +92,14 @@ async def get_step_config():
 
 **已确定信息**：
 - 目的地：{selected_destination}
-- 出发日期：{user_requirement.departure_date}
-- 人数：{user_requirement.adult_count} + {user_requirement.children_count}
+- 出发地：{user_requirement[departure_city]}
+- 出发日期：{user_requirement[departure_date]}
+- 人数：{user_requirement[adult_count]} + {user_requirement[children_count]}
 
 **任务**：
 1. 推荐交通方式：✈️ 航班 / 🚄 高铁 / 🚗 自驾
-2. 说明各方式的优缺点和大致价格
+2. 按需调用 `query_flight_info`、`query_train_info` 或 `query_driving_route`，比较各方式的优缺点
+   若工具仅返回占位信息，说明暂无实时数据，不编造班次和报价
 3. 用户确认后 → 调用 `select_transport_tool`
 
 **回退选项**：
@@ -104,6 +107,9 @@ async def get_step_config():
 - 重新规划整个旅行 → `go_back_to_requirement`
 """,
             "tools": [
+                query_flight_info,
+                query_train_info,
+                query_driving_route,
                 select_transport_tool,
                 go_back_to_destination,
                 go_back_to_requirement
@@ -119,8 +125,8 @@ async def get_step_config():
 
 **已确定信息**：
 - 目的地：{selected_destination}
-- 出行天数：{user_requirement.travel_days} 天
-- 预算等级：{user_requirement.budget_level}
+- 出行天数：{user_requirement[travel_days]} 天
+- 预算等级：{user_requirement[budget_level]}
 
 **任务**：
 1. 推荐住宿类型：🏨 星级酒店 / 🏠 民宿 / 🛏️ 青旅
@@ -149,7 +155,7 @@ async def get_step_config():
 
 **已确定信息**：
 - 目的地：{selected_destination}
-- 旅行风格：{user_requirement.travel_styles}
+- 旅行风格：{user_requirement[travel_styles]}
 
 **任务**：
 1. 推荐餐饮类型：🍽️ 特色美食 / 🍔 连锁快餐 / 🥘 本地小吃
@@ -180,7 +186,7 @@ async def get_step_config():
 
 **已收集信息**：
 - 目的地：{selected_destination}
-- 天数：{user_requirement.travel_days} 天
+- 天数：{user_requirement[travel_days]} 天
 - 交通：{selected_transport}
 - 住宿：{selected_accommodation_types}
 - 餐饮：{selected_food_types}
@@ -302,24 +308,10 @@ async def get_step_config():
 
 辅助工具 - 1个：
 1. check_current_progress       → 查询当前进度
+
+查询工具 - 4个：
+1. query_destination_info       → 查询目的地景点和天气
+2. query_flight_info            → 查询航班
+3. query_train_info             → 查询高铁
+4. query_driving_route          → 查询自驾路线
 """
-
-# app/agents/handoffs/step_config.py
-
-from app.tools.router_query import query_destination_info
-STEP_CONFIG = get_step_config()
-STEP_CONFIG["destination_recommendation"]["tools"].append(query_destination_info)
-
-# app/agents/handoffs/step_config.py
-
-from app.tools.transport_query import (
-    query_flight_info,
-    query_train_info,
-    query_driving_route
-)
-
-STEP_CONFIG["transport_planning"]["tools"].extend([
-    query_flight_info,
-    query_train_info,
-    query_driving_route
-])

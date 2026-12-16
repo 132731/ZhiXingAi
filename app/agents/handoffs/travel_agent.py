@@ -8,6 +8,8 @@ from app.core.state import TravelState
 from app.core.checkpointer import get_checkpointer
 from langchain_openai import ChatOpenAI
 from app.core.middleware import create_step_config_middleware
+from app.tools.router_query import query_destination_info
+from app.tools.transport_query import query_flight_info, query_train_info, query_driving_route
 from app.tools.state_transition import (
     record_requirement_tool,
     select_destination_tool,
@@ -50,10 +52,14 @@ async def create_travel_agent():
 
     llm = get_llm()
 
-    # 异步创建中间件（预加载配置）
-    step_config_middleware = await create_step_config_middleware()
+    step_config_middleware = create_step_config_middleware()
 
+    # 注册可执行工具，中间件按当前阶段决定哪些工具对模型可见。
     all_tools = [
+        query_destination_info,
+        query_flight_info,
+        query_train_info,
+        query_driving_route,
         record_requirement_tool,
         select_destination_tool,
         select_transport_tool,

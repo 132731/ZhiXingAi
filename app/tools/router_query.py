@@ -1,12 +1,13 @@
 """
-Router 查询工具（占位）
-实际实现在第四章
+Router 查询工具
 """
 from langchain.tools import tool
+from app.agents.routers.destination_router import create_destination_router
+from app.utils.logger import app_logger
 
 
 @tool
-def query_destination_info(destination: str) -> str:
+async def query_destination_info(destination: str, query: str = "") -> str:
     """
     查询目的地详细信息（并行查询多个源）
 
@@ -15,11 +16,27 @@ def query_destination_info(destination: str) -> str:
     2. 天气 Agent：查询实时天气信息
 
     参数：
-    - destination: 目的地名称
+    - destination: 目的地名称，如 "西安"
+    - query: 具体查询（可选），如 "景点推荐"
 
     返回：
     - 综合的目的地信息（景点 + 天气）
     """
 
-    # TODO: 第四章实现 Router 逻辑
-    return f"📍 {destination} 信息加载中...（Router 功能待实现）"
+    app_logger.info(f"调用目的地 Router: {destination}")
+
+    # 创建 Router
+    router = create_destination_router()
+
+    # 如果没有提供具体查询，使用默认
+    if not query:
+        query = f"推荐{destination}旅游"
+
+    # 调用 Router
+    result = await router.ainvoke({
+        "original_query": query,
+        "destination": destination
+    })
+
+    # 返回综合报告
+    return result["final_report"]

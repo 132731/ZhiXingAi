@@ -2,7 +2,8 @@
 目的地 Router
 并行查询探索 Agent 和天气 Agent
 """
-from typing import TypedDict, Annotated, Literal
+from typing import Annotated, Literal
+from typing_extensions import TypedDict
 from operator import add
 from pydantic import BaseModel, Field
 from langchain_community.chat_models import ChatTongyi

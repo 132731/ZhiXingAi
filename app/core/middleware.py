@@ -59,7 +59,7 @@ class StepConfigMiddleware(AgentMiddleware):
             app_logger.warning(f"⚠️ 提示词变量缺失: {e}，使用原始模板")
             system_prompt = step_config["prompt"]
 
-            # ========== 注入配置 ==========
+        # ========== 注入配置 ==========
         modified_request = request.override(
             system_prompt=system_prompt,
             tools=step_config["tools"]
@@ -71,7 +71,7 @@ class StepConfigMiddleware(AgentMiddleware):
         return await handler(modified_request)
 
 
-async def create_step_config_middleware() -> StepConfigMiddleware:
+def create_step_config_middleware() -> StepConfigMiddleware:
     """
     工厂函数：创建步骤配置中间件
 
@@ -80,7 +80,7 @@ async def create_step_config_middleware() -> StepConfigMiddleware:
     """
     from app.agents.handoffs.step_config import get_step_config
 
-    step_config = await get_step_config()
+    step_config = get_step_config()
 
     app_logger.info("✅ StepConfigMiddleware 创建完成")
 
