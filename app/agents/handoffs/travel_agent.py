@@ -9,7 +9,7 @@ from app.core.checkpointer import get_checkpointer
 from langchain_openai import ChatOpenAI
 from app.core.middleware import create_step_config_middleware
 from app.tools.router_query import query_destination_info
-from app.tools.transport_query import query_flight_info, query_train_info, query_driving_route
+from app.tools.transport_query import query_transport_options
 from app.tools.state_transition import (
     record_requirement_tool,
     select_destination_tool,
@@ -57,9 +57,7 @@ async def create_travel_agent():
     # 注册可执行工具，中间件按当前阶段决定哪些工具对模型可见。
     all_tools = [
         query_destination_info,
-        query_flight_info,
-        query_train_info,
-        query_driving_route,
+        query_transport_options,
         record_requirement_tool,
         select_destination_tool,
         select_transport_tool,

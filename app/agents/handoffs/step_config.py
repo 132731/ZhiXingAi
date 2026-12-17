@@ -22,7 +22,7 @@ from app.tools.state_transition import (
     go_back_to_budget,
     go_back_to_step,
 )
-from app.tools.transport_query import query_flight_info, query_train_info, query_driving_route
+from app.tools.transport_query import query_transport_options
 
 
 def get_step_config() -> dict:
@@ -91,25 +91,30 @@ def get_step_config() -> dict:
 **当前阶段**：交通规划（第 3 步，共 8 步）
 
 **已确定信息**：
+- 出发城市：{user_requirement[departure_city]}
 - 目的地：{selected_destination}
-- 出发地：{user_requirement[departure_city]}
 - 出发日期：{user_requirement[departure_date]}
-- 人数：{user_requirement[adult_count]} + {user_requirement[children_count]}
+- 人数：{user_requirement[adult_count]} 成人 + {user_requirement[children_count]} 儿童
 
 **任务**：
-1. 推荐交通方式：✈️ 航班 / 🚄 高铁 / 🚗 自驾
-2. 按需调用 `query_flight_info`、`query_train_info` 或 `query_driving_route`，比较各方式的优缺点
-   若工具仅返回占位信息，说明暂无实时数据，不编造班次和报价
-3. 用户确认后 → 调用 `select_transport_tool`
+1. 结合距离和人数说明各方式的优缺点：
+   - ✈️ 航班（flight）：长途省时，票价通常较高
+   - 🚄 高铁/火车（train）：舒适便捷，适合中短途
+   - 🚗 自驾（driving）：行程灵活，多人可分摊费用
+2. 询问用户偏好。若用户已指定交通方式，直接查询。
+3. 调用 `query_transport_options`，传入出发城市（origin_city）、目的地城市（destination_city）、
+   出发日期（departure_date，YYYY-MM-DD）和成人与儿童总人数（passenger_count）。
+   transport_type 使用用户选择的 flight、train 或 driving。若用户希望你推荐，可省略该参数。
+4. 直接展示工具返回的格式化结果，标明为模拟数据。仅根据查询结果提供参考价格范围，
+   不编造班次或报价。询问用户是否确认该交通方式。
+5. 用户明确确认后，调用 `select_transport_tool` 记录 transport_type，进入住宿规划。
 
 **回退选项**：
 - 换目的地 → `go_back_to_destination`
 - 重新规划整个旅行 → `go_back_to_requirement`
 """,
             "tools": [
-                query_flight_info,
-                query_train_info,
-                query_driving_route,
+                query_transport_options,
                 select_transport_tool,
                 go_back_to_destination,
                 go_back_to_requirement
@@ -309,9 +314,7 @@ def get_step_config() -> dict:
 辅助工具 - 1个：
 1. check_current_progress       → 查询当前进度
 
-查询工具 - 4个：
+查询工具 - 2个：
 1. query_destination_info       → 查询目的地景点和天气
-2. query_flight_info            → 查询航班
-3. query_train_info             → 查询高铁
-4. query_driving_route          → 查询自驾路线
+2. query_transport_options      → 通过交通协调器查询航班、高铁/火车或自驾路线
 """
