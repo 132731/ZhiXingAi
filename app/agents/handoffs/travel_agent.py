@@ -8,6 +8,7 @@ from app.core.state import TravelState
 from app.core.checkpointer import get_checkpointer
 from langchain_openai import ChatOpenAI
 from app.core.middleware import create_step_config_middleware
+from app.tools.rag_tools import get_rag_tools
 from app.tools.router_query import query_destination_info
 from app.tools.transport_query import query_transport_options
 from app.tools.state_transition import (
@@ -58,6 +59,7 @@ async def create_travel_agent():
     all_tools = [
         query_destination_info,
         query_transport_options,
+        *get_rag_tools(),
         record_requirement_tool,
         select_destination_tool,
         select_transport_tool,
